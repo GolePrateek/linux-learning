@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Linux Journey: Input, Output & Text-Fu</title>
+  <style>
+    :root{
+      --bg:#fff8e7; --ink:#233142; --muted:#5b6878; --card:#ffffff; --accent:#ff8a3d;
+      --accent2:#6ec6ff; --good:#5bbf72; --bad:#ff6b6b; --purple:#a88beb; --shadow:0 18px 40px rgba(35,49,66,.14);
+    }
+    *{box-sizing:border-box} body{margin:0;background:linear-gradient(135deg,#fff8e7,#eef7ff);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;overflow:hidden}
+    .deck{height:100vh;width:100vw;position:relative}.slide{position:absolute;inset:0;padding:5vh 7vw;display:none;align-items:center;justify-content:center}.slide.active{display:flex}.canvas{width:min(1180px,100%);height:min(680px,88vh);position:relative;display:grid;grid-template-rows:auto 1fr;gap:28px}.kicker{font-size:22px;color:var(--muted);font-weight:700}.title{font-size:62px;line-height:1.02;margin:0;font-weight:900;letter-spacing:-1.5px}.subtitle{font-size:30px;color:var(--muted);line-height:1.25;margin:12px 0 0}.center{display:flex;align-items:center;justify-content:center}.row{display:flex;gap:28px;align-items:center}.col{display:flex;flex-direction:column;gap:20px}.card{background:rgba(255,255,255,.86);border:3px solid rgba(35,49,66,.08);border-radius:28px;padding:28px;box-shadow:var(--shadow)}.pill{display:inline-flex;align-items:center;gap:10px;background:#fff;border:2px solid rgba(35,49,66,.08);border-radius:999px;padding:12px 18px;font-weight:850;font-size:22px;box-shadow:0 10px 20px rgba(35,49,66,.08)}.emoji{font-size:54px}.bigemoji{font-size:96px}.simple-list{font-size:32px;line-height:1.35;margin:0;padding-left:34px}.simple-list li{margin:10px 0}.path{display:flex;align-items:center;gap:18px;justify-content:center;flex-wrap:wrap}.path .step{font-size:30px;font-weight:900;background:#fff;border-radius:24px;padding:22px 26px;border:3px solid rgba(35,49,66,.08);box-shadow:var(--shadow)}.step.hot{background:#ffe8d8;border-color:#ffc299}.arrow{font-size:44px;color:var(--accent);font-weight:900}.worker{width:230px;height:170px;border-radius:36px;background:#fff;border:4px solid var(--ink);display:flex;align-items:center;justify-content:center;flex-direction:column;box-shadow:var(--shadow);font-weight:900;font-size:30px}.stream{position:relative;height:120px;display:flex;align-items:center}.stream .line{height:8px;background:var(--accent2);border-radius:99px;width:230px;position:relative}.stream .line:after{content:'›';position:absolute;right:-18px;top:-31px;font-size:56px;color:var(--accent2);font-weight:900}.stream.in .line{background:var(--good)}.stream.in .line:after{color:var(--good)}.stream.err .line{background:var(--bad)}.stream.err .line:after{color:var(--bad)}.label{font-size:24px;font-weight:900;text-align:center;margin-bottom:10px}.tiny{font-size:20px;color:var(--muted)}.term{background:#1d2530;color:#f8fafc;border-radius:24px;padding:24px 28px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:28px;line-height:1.45;box-shadow:var(--shadow);border:6px solid #354151;min-width:420px}.term .prompt{color:#8be9a6}.term .out{color:#dbeafe}.term .err{color:#ff8f8f}.term.small{font-size:23px;min-width:360px}.diagram-grid{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:30px}.bubble{border-radius:28px;background:#fff;padding:22px 28px;font-size:30px;font-weight:850;box-shadow:var(--shadow);border:3px solid rgba(35,49,66,.08)}.handson{font-size:26px;background:#fff5c7;border:3px dashed #ffbf47;border-radius:24px;padding:18px 22px;font-weight:850}.footer{position:absolute;bottom:18px;left:7vw;right:7vw;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:15px}.progress{display:flex;gap:7px}.dot{width:10px;height:10px;border-radius:999px;background:rgba(35,49,66,.2)}.dot.active{background:var(--accent)}.controls{position:absolute;right:7vw;bottom:14px;font-size:16px;color:var(--muted)}.fragment{opacity:0;transform:translateY(12px);transition:.35s ease}.fragment.visible{opacity:1;transform:none}.floaty{animation:floaty 3.6s ease-in-out infinite}@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}.pulse{animation:pulse 1.8s ease-in-out infinite}@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,138,61,.35)}50%{box-shadow:0 0 0 18px rgba(255,138,61,0)}}.move-msg{position:absolute;left:210px;top:250px;background:#ffe8d8;border:3px solid #ffc299;border-radius:24px;padding:16px 22px;font-size:26px;font-weight:900;animation:send 2.8s ease-in-out infinite}@keyframes send{0%{transform:translateX(0);opacity:0}15%{opacity:1}70%{opacity:1}100%{transform:translateX(520px);opacity:0}}.syntax{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}.token{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:34px;font-weight:900;border-radius:18px;padding:16px 22px;background:#fff;border:3px solid rgba(35,49,66,.08);box-shadow:0 10px 20px rgba(35,49,66,.06)}.token.cmd{background:#e8f7ff}.token.arg{background:#fff3da}.token.redir{background:#ffe4e4}.small-note{font-size:24px;color:var(--muted);line-height:1.35}.quote{font-size:46px;line-height:1.2;font-weight:900;text-align:center}.source{font-size:16px;color:var(--muted);margin-top:16px}.kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#fff;border:2px solid rgba(35,49,66,.18);border-radius:10px;padding:4px 10px;font-size:.8em}.two-cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center}.mini-table{display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:28px}.mini-table div{background:#fff;border-radius:18px;padding:16px 18px;border:2px solid rgba(35,49,66,.08);font-weight:800}.mini-table .head{background:#233142;color:white}.logo{position:absolute;top:22px;right:7vw;font-weight:900;color:rgba(35,49,66,.35)}
+  </style>
+</head>
+<body>
+  <div class="deck" id="deck">
+    <div class="logo">Justuju Learn-a-thon</div>
+
+    <section class="slide active">
+      <div class="canvas">
+        <div>
+          <div class="kicker">Linux Journey → Text-Fu</div>
+          <h1 class="title">How commands listen, speak, and show mistakes</h1>
+          <p class="subtitle">A short, hands-on bridge from command line to text tools.</p>
+        </div>
+        <div class="center col">
+          <div class="row">
+            <div class="card center col floaty"><div class="bigemoji">⌨️</div><div class="pill">input</div></div>
+            <div class="arrow">→</div>
+            <div class="card center col pulse"><div class="bigemoji">🐧</div><div class="pill">command</div></div>
+            <div class="arrow">→</div>
+            <div class="card center col floaty"><div class="bigemoji">💬</div><div class="pill">output</div></div>
+          </div>
+          <div class="handson fragment">Today: see → predict → try</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <div>
+          <div class="kicker">Why this matters at Justuju</div>
+          <h1 class="title">We are not memorising commands.</h1>
+          <p class="subtitle">We are learning how computers move text.</p>
+        </div>
+        <div class="center">
+          <div class="path">
+            <div class="step fragment">learn</div><div class="arrow fragment">→</div>
+            <div class="step fragment">try</div><div class="arrow fragment">→</div>
+            <div class="step fragment">understand</div><div class="arrow fragment">→</div>
+            <div class="step hot fragment">build better</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <div>
+          <div class="kicker">Linux Journey map</div>
+          <h1 class="title">We are here.</h1>
+          <p class="subtitle">Introduction and Command Line prepared us for Text-Fu.</p>
+        </div>
+        <div class="center col">
+          <div class="path">
+            <div class="step fragment">Introduction</div><div class="arrow fragment">→</div>
+            <div class="step fragment">Command Line</div><div class="arrow fragment">→</div>
+            <div class="step hot fragment">Text-Fu</div>
+          </div>
+          <div class="quote fragment">Text-Fu = working with text better</div>
+          <div class="source">Linux Journey Text-Fu includes stdout, stdin, stderr, pipe/tee, and tools like cut, head, tail, sort, uniq, wc, grep.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <div>
+          <div class="kicker">Simple mental model</div>
+          <h1 class="title">A command is a small worker.</h1>
+          <p class="subtitle">It can listen. It can speak. It can complain.</p>
+        </div>
+        <div class="diagram-grid">
+          <div class="col center fragment"><div class="emoji">⌨️</div><div class="bubble">you type</div></div>
+          <div class="worker fragment"><div>🐧</div><div>program</div></div>
+          <div class="col center fragment"><div class="emoji">🖥️</div><div class="bubble">screen shows text</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <div>
+          <div class="kicker">Text paths</div>
+          <h1 class="title">stdin, stdout, stderr</h1>
+          <p class="subtitle">Three simple paths for text.</p>
+        </div>
+        <div class="center">
+          <div class="row" style="gap:34px">
+            <div class="col fragment"><div class="label">stdin<br><span class="tiny">input</span></div><div class="stream in"><div class="line"></div></div></div>
+            <div class="worker fragment"><div>🐧</div><div>program</div></div>
+            <div class="col">
+              <div class="fragment"><div class="label">stdout<br><span class="tiny">normal output</span></div><div class="stream"><div class="line"></div></div></div>
+              <div class="fragment"><div class="label">stderr<br><span class="tiny">error output</span></div><div class="stream err"><div class="line"></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <div>
+          <div class="kicker">Command + result</div>
+          <h1 class="title">Same terminal. Different output.</h1>
+        </div>
+        <div class="two-cols">
+          <div class="term fragment"><span class="prompt">$</span> echo hello<br><span class="out">hello</span><br><br><span class="prompt">$</span> ls<br><span class="out">notes.md&nbsp;&nbsp;index.html</span></div>
+          <div class="term fragment"><span class="prompt">$</span> ls missingfile<br><span class="err">ls: cannot access 'missingfile': No such file or directory</span></div>
+        </div>
+        <div class="handson fragment">Ask: Which one is normal output? Which one is error output?</div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <div>
+          <div class="kicker">Fundamental syntax</div>
+          <h1 class="title">A command has small parts.</h1>
+          <p class="subtitle">Name + extra words + sometimes redirection.</p>
+        </div>
+        <div class="center col">
+          <div class="syntax fragment"><span class="token cmd">echo</span><span class="token arg">hello</span></div>
+          <div class="small-note fragment"><b>echo</b> = command name &nbsp; | &nbsp; <b>hello</b> = text we give</div>
+          <div class="syntax fragment"><span class="token cmd">echo</span><span class="token arg">hello</span><span class="token redir">&gt;</span><span class="token arg">file.txt</span></div>
+          <div class="small-note fragment"><b>&gt;</b> sends stdout to a file.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <div>
+          <div class="kicker">Hands-on surprise</div>
+          <h1 class="title">Make two terminals talk.</h1>
+          <p class="subtitle">Terminal is also a file-like place for text.</p>
+        </div>
+        <div class="center" style="position:relative">
+          <div class="row" style="gap:100px">
+            <div class="card center col"><div class="emoji">🧑‍💻</div><div class="pill">Terminal A</div><div class="term small"><span class="prompt">$</span> tty<br><span class="out">/dev/pts/2</span><br><span class="prompt">$</span> echo "Hello team" &gt; /dev/pts/5</div></div>
+            <div class="card center col"><div class="emoji">👩‍💻</div><div class="pill">Terminal B</div><div class="term small"><span class="prompt">$</span> tty<br><span class="out">/dev/pts/5</span><br><span class="out">Hello team</span></div></div>
+          </div>
+          <div class="move-msg">Hello team</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <div>
+          <div class="kicker">Pipe: the bridge</div>
+          <h1 class="title">One command can feed another.</h1>
+          <p class="subtitle">stdout of the first command becomes stdin of the next.</p>
+        </div>
+        <div class="center col">
+          <div class="term fragment"><span class="prompt">$</span> printf "mango\napple\nbanana\n" | sort<br><span class="out">apple<br>banana<br>mango</span></div>
+          <div class="path fragment"><div class="step">printf</div><div class="arrow">→</div><div class="step hot">sort</div><div class="arrow">→</div><div class="step">screen</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <div>
+          <div class="kicker">Now Text-Fu makes sense</div>
+          <h1 class="title">Linux gives us text. Text-Fu helps us use it.</h1>
+        </div>
+        <div class="center col">
+          <div class="mini-table">
+            <div class="head fragment">Need</div><div class="head fragment">Tool</div>
+            <div class="fragment">see first lines</div><div class="fragment"><span class="kbd">head</span></div>
+            <div class="fragment">see last lines</div><div class="fragment"><span class="kbd">tail</span></div>
+            <div class="fragment">sort lines</div><div class="fragment"><span class="kbd">sort</span></div>
+            <div class="fragment">find matching text</div><div class="fragment"><span class="kbd">grep</span></div>
+          </div>
+          <div class="handson fragment">Next: we practise these as tiny tools, not big theory.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <div>
+          <div class="kicker">Mini practice</div>
+          <h1 class="title">Try, talk, repeat.</h1>
+          <p class="subtitle">Work in pairs. Say what goes in and what comes out.</p>
+        </div>
+        <div class="center col">
+          <div class="term"><span class="prompt">$</span> cat<br><span class="out">type 2 lines, then press Ctrl+D</span><br><br><span class="prompt">$</span> ls missingfile 2&gt; error.txt<br><br><span class="prompt">$</span> printf "c\nb\na\n" | sort</div>
+          <div class="quote fragment">Question for every command: “Where is the text flowing?”</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <div>
+          <div class="kicker">Takeaway</div>
+          <h1 class="title">Commands are not magic.</h1>
+          <p class="subtitle">They read text, write text, and can be connected.</p>
+        </div>
+        <div class="center col">
+          <div class="path">
+            <div class="step fragment">stdin</div><div class="arrow fragment">→</div>
+            <div class="step hot fragment">program</div><div class="arrow fragment">→</div>
+            <div class="step fragment">stdout</div>
+          </div>
+          <div class="bubble fragment">stderr is the separate path for errors.</div>
+          <div class="quote fragment">Now we are ready for Text-Fu. 🐧</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer"><div>Use ← → or Space. Press R to restart.</div><div class="progress" id="progress"></div></div>
+  </div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')];let idx=0,frag=0;const progress=document.getElementById('progress');
+function makeDots(){progress.innerHTML='';slides.forEach((_,i)=>{const d=document.createElement('div');d.className='dot'+(i===idx?' active':'');progress.appendChild(d);});}
+function show(i){slides[idx].classList.remove('active');idx=Math.max(0,Math.min(slides.length-1,i));slides[idx].classList.add('active');frag=0;slides[idx].querySelectorAll('.fragment').forEach(f=>f.classList.remove('visible'));makeDots();}
+function next(){const fs=[...slides[idx].querySelectorAll('.fragment')];if(frag<fs.length){fs[frag++].classList.add('visible');return;}show(idx+1)}
+function prev(){show(idx-1)}
+document.addEventListener('keydown',e=>{if(['ArrowRight',' ','PageDown'].includes(e.key)){e.preventDefault();next()} if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev()} if(e.key.toLowerCase()==='r'){show(0)}});
+document.addEventListener('click',e=>{if(!e.target.closest('a')) next()});makeDots();
+</script>
+</body>
+</html>
